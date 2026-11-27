@@ -2,6 +2,10 @@
 
 ## Reporting
 
+Report suspected vulnerabilities privately through GitHub Security Advisories:
+
+https://github.com/draarivpatel-ui/pyglobcage/security/advisories/new
+
 Please report suspected vulnerabilities through the repository's private security advisory flow when available. Do not open a public issue with exploit details before a maintainer has had a reasonable opportunity to assess the report.
 
 Include:
