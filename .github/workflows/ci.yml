@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit tests
+        run: PYTHONPATH=src python3 -m unittest discover -s tests
+      - name: Run CLI smoke tests
+        run: |
+          PYTHONPATH=src python3 -m pyglobcage audit 'src/*.py' --json
+          PYTHONPATH=src python3 -m pyglobcage match '*.py' 'example.py' --policy gitignore
+          PYTHONPATH=src python3 -m pyglobcage expand 'artifact-{linux,windows}-{1..2}'
+          PYTHONPATH=src python3 -m pyglobcage escape 'literal*[x]'
+          printf 'a.py\nb.txt\n' | PYTHONPATH=src python3 -m pyglobcage filter '*.py' --policy gitignore
+          PYTHONPATH=src python3 -m pyglobcage --version
+          if PYTHONPATH=src python3 -m pyglobcage audit '../secret/*' --json; then
+            echo 'traversal glob unexpectedly passed' >&2
+            exit 1
+          else
+            code=$?
+            if [ "$code" -ne 1 ]; then
+              echo "expected audit exit 1, got $code" >&2
+              exit 1
+            fi
+          fi
+      - name: Install build tooling
+        run: python3 -m pip install build
+      - name: Build source and wheel distributions
+        run: python3 -m build
+      - name: Verify distribution contents
+        run: python3 scripts/check_dist.py dist

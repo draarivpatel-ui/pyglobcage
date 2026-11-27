@@ -1,0 +1,80 @@
+"""Typed errors and stable machine readable codes for pyglobcage."""
+from __future__ import annotations
+
+from typing import Dict, Optional
+
+PYGLOBCAGE_ERROR_CODES: Dict[str, str] = {
+    "INVALID_INPUT": "PYGLOBCAGE_INVALID_INPUT",
+    "INVALID_POLICY": "PYGLOBCAGE_INVALID_POLICY",
+    "INVALID_UTF8": "PYGLOBCAGE_INVALID_UTF8",
+    "UNPAIRED_SURROGATE": "PYGLOBCAGE_UNPAIRED_SURROGATE",
+    "INPUT_RELEASED": "PYGLOBCAGE_INPUT_RELEASED",
+    "MAX_PATTERN_BYTES": "PYGLOBCAGE_MAX_PATTERN_BYTES",
+    "MAX_PATH_BYTES": "PYGLOBCAGE_MAX_PATH_BYTES",
+    "MAX_INPUT_BYTES": "PYGLOBCAGE_MAX_INPUT_BYTES",
+    "MAX_SEGMENTS": "PYGLOBCAGE_MAX_SEGMENTS",
+    "MAX_STATES": "PYGLOBCAGE_MAX_STATES",
+    "MAX_STEPS": "PYGLOBCAGE_MAX_STEPS",
+    "MAX_FINDINGS": "PYGLOBCAGE_MAX_FINDINGS",
+    "MAX_PATHS": "PYGLOBCAGE_MAX_PATHS",
+    "EMPTY_PATTERN": "PYGLOBCAGE_EMPTY_PATTERN",
+    "MALFORMED_GLOB": "PYGLOBCAGE_MALFORMED_GLOB",
+    "TRAILING_ESCAPE": "PYGLOBCAGE_TRAILING_ESCAPE",
+    "UNCLOSED_CLASS": "PYGLOBCAGE_UNCLOSED_CLASS",
+    "EMPTY_CLASS": "PYGLOBCAGE_EMPTY_CLASS",
+    "INVALID_CLASS_RANGE": "PYGLOBCAGE_INVALID_CLASS_RANGE",
+    "EXTGLOB_DISABLED": "PYGLOBCAGE_EXTGLOB_DISABLED",
+    "EXTGLOB_NEGATION_DISABLED": "PYGLOBCAGE_EXTGLOB_NEGATION_DISABLED",
+    "MALFORMED_EXTGLOB": "PYGLOBCAGE_MALFORMED_EXTGLOB",
+    "MAX_EXTGLOB_DEPTH": "PYGLOBCAGE_MAX_EXTGLOB_DEPTH",
+    "MAX_EXTGLOB_ALTERNATIVES": "PYGLOBCAGE_MAX_EXTGLOB_ALTERNATIVES",
+    "MALFORMED_BRACE": "PYGLOBCAGE_MALFORMED_BRACE",
+    "UNMATCHED_BRACE": "PYGLOBCAGE_UNMATCHED_BRACE",
+    "MAX_BRACE_DEPTH": "PYGLOBCAGE_MAX_BRACE_DEPTH",
+    "MAX_EXPANSIONS": "PYGLOBCAGE_MAX_EXPANSIONS",
+    "MAX_EXPANSION_BYTES": "PYGLOBCAGE_MAX_EXPANSION_BYTES",
+    "MAX_RANGE_SPAN": "PYGLOBCAGE_MAX_RANGE_SPAN",
+    "INVALID_RANGE": "PYGLOBCAGE_INVALID_RANGE",
+    "TRAVERSAL": "PYGLOBCAGE_TRAVERSAL",
+    "ABSOLUTE_PATH": "PYGLOBCAGE_ABSOLUTE_PATH",
+    "DRIVE_PATH": "PYGLOBCAGE_DRIVE_PATH",
+    "UNC_PATH": "PYGLOBCAGE_UNC_PATH",
+    "TILDE_PATH": "PYGLOBCAGE_TILDE_PATH",
+    "NUL_BYTE": "PYGLOBCAGE_NUL_BYTE",
+    "CONTROL_CHARACTER": "PYGLOBCAGE_CONTROL_CHARACTER",
+    "FORMAT_CHARACTER": "PYGLOBCAGE_FORMAT_CHARACTER",
+    "LINE_SEPARATOR": "PYGLOBCAGE_LINE_SEPARATOR",
+    "DOTFILE": "PYGLOBCAGE_DOTFILE",
+    "SECRET_PATTERN": "PYGLOBCAGE_SECRET_PATTERN",
+    "BROAD_WILDCARD": "PYGLOBCAGE_BROAD_WILDCARD",
+    "DENIED_PATH": "PYGLOBCAGE_DENIED_PATH",
+    "INVALID_PATH": "PYGLOBCAGE_INVALID_PATH",
+    "INVALID_ROOT": "PYGLOBCAGE_INVALID_ROOT",
+    "ROOT_ESCAPE": "PYGLOBCAGE_ROOT_ESCAPE",
+}
+
+ERROR_CODES = PYGLOBCAGE_ERROR_CODES
+CODE = PYGLOBCAGE_ERROR_CODES
+
+
+class GlobCageError(Exception):
+    """A typed pyglobcage input, policy, resource, or syntax failure."""
+
+    def __init__(self, code: str, detail: str, offset: Optional[int] = None) -> None:
+        self.code = code
+        self.detail = detail
+        self.offset = offset
+        if offset is None:
+            message = code + ": " + detail
+        else:
+            message = code + " at offset " + str(offset) + ": " + detail
+        super().__init__(message)
+
+    def __repr__(self) -> str:
+        return "GlobCageError({!r}, {!r}, {!r})".format(self.code, self.detail, self.offset)
+
+    def to_dict(self) -> Dict[str, object]:
+        output: Dict[str, object] = {"code": self.code, "detail": self.detail}
+        if self.offset is not None:
+            output["offset"] = self.offset
+        return output
