@@ -1,6 +1,7 @@
 """Public polynomial-time glob compiler, matcher, and path filter."""
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Iterable, List, Sequence, Tuple
 
 from ._charset import ALPHABET
@@ -11,7 +12,7 @@ from .model import GlobCageFinding, GlobCageStats, GlobFilterResult
 from .nfa import StepBudget, compile_ast, simulate_nfa
 from .parser import GLOBSTAR, char_node, parse_glob, predicate_node, repeat_node, seq_node
 from .policy import GlobPolicy, normalize_policy
-from .security import has_dotfile_segment, validate_path_security
+from .security import has_dotfile_segment, percent_decode_repeated, validate_path_security
 
 
 def _optional(node):
@@ -53,12 +54,13 @@ def _compile_unchecked(pattern: str, policy: GlobPolicy):
     return nfa, closures, segments
 
 
+@lru_cache(maxsize=64)
 def _compile_deny_automata(policy: GlobPolicy):
     output = []
     for pattern in policy.deny_patterns:
         try:
             validate_safe_text(pattern)
-            nfa, closures, _segments = _compile_unchecked(pattern, policy)
+            nfa, closures, _segments = _compile_unchecked(pattern.casefold(), policy)
         except GlobCageError as error:
             raise GlobCageError(ERROR["INVALID_POLICY"], "invalid deny pattern " + repr(pattern)) from error
         output.append((nfa, closures))
@@ -119,19 +121,25 @@ class CompiledGlob:
     def _matches_denied(self, path: str) -> bool:
         if not self._deny_automata:
             return False
+        variants = [path]
+        decoded = percent_decode_repeated(path)
+        if decoded != path:
+            variants.append(decoded)
         budget = StepBudget(self._policy.max_steps)
-        for nfa, closures in self._deny_automata:
-            matched, _steps = simulate_nfa(
-                nfa,
-                closures,
-                path,
-                self._policy.max_steps,
-                self._policy.max_states,
-                budget=budget,
-                windows_separators=self._policy.windows_separators,
-            )
-            if matched:
-                return True
+        for variant in variants:
+            folded = variant.casefold()
+            for nfa, closures in self._deny_automata:
+                matched, _steps = simulate_nfa(
+                    nfa,
+                    closures,
+                    folded,
+                    self._policy.max_steps,
+                    self._policy.max_states,
+                    budget=budget,
+                    windows_separators=self._policy.windows_separators,
+                )
+                if matched:
+                    return True
         return False
 
     def match_unrestricted(self, path: str) -> bool:

@@ -181,7 +181,7 @@ class CliTests(unittest.TestCase):
 
     def test_filter_does_not_strip_hostile_whitespace(self):
         proc = run_cli("filter", "*.py", "--policy", "gitignore", input_data=b"a.py \n")
-        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.returncode, 1)
         self.assertEqual(proc.stdout, b"")
 
     def test_filter_blank_line_is_rejection_not_invisible_success(self):
@@ -234,6 +234,13 @@ class TerminalNeutralizationTests(unittest.TestCase):
 
 class RepositoryHygieneTests(unittest.TestCase):
     def repo_files(self):
+        try:
+            output = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, stderr=subprocess.DEVNULL)
+            names = [item.decode("utf-8") for item in output.split(b"\0") if item]
+            if names:
+                return sorted(os.path.join(ROOT, name) for name in names)
+        except Exception:
+            pass
         output = []
         for base, dirs, files in os.walk(ROOT):
             dirs[:] = [name for name in dirs if name not in {".git", "__pycache__", "build", "dist"} and not name.endswith(".egg-info")]

@@ -6,8 +6,8 @@ The library defends against four common failure classes:
 
 - catastrophic glob matching backtracking, CWE-1333
 - exponential brace expansion memory and CPU use, CWE-400
-- path traversal and scope escape through `..`, absolute paths, drive paths, UNC paths, and tilde syntax
-- accidental dotfile and credential-shaped file exposure such as `.env`, `.git/config`, `.ssh/id_rsa`, PEM files, key files, and `secrets` directories
+- path traversal and scope escape through `..`, percent-encoded traversal, absolute paths, drive paths, UNC paths, and tilde syntax
+- accidental dotfile and credential-shaped file exposure such as nested `.env` files, `.git/config`, `.ssh` keys, `.aws/credentials`, PEM and key files, PKCS files, and `secrets` directories
 
 pyglobcage has no runtime dependencies and never uses Python `re` or `fnmatch` for user-controlled glob matching.
 
@@ -19,7 +19,7 @@ Extglob negation is compiled with bounded symbolic subset construction. This mak
 
 The audit API is lexical. It does not need the files to exist and does not touch the filesystem. `match_within_root` is also lexical by default. Pass `use_filesystem=True` only when symlink-aware realpath resolution is an explicit requirement.
 
-Brace expansion is deliberately separate from matching. A pattern passed to `compile_glob` treats braces as ordinary literal characters. Call `expand_braces` first when shell-style brace expansion is wanted. This keeps expansion cost visible and auditable.
+Brace expansion is deliberately separate from matching. A pattern passed to `compile_glob` treats braces as ordinary literal characters. Call `expand_braces` first when shell-style brace expansion is wanted. This keeps expansion cost visible and auditable. `audit_glob` still evaluates every bounded brace expansion before reporting a pattern safe, so traversal, dotfile, secret, drive, UNC, absolute-root, tilde, or broad-scope alternatives cannot hide inside braces.
 
 ## Quick start
 
@@ -79,7 +79,7 @@ Matching is exact and case-sensitive. `*` and `?` do not cross path separators. 
 
 When `windows_separators` is true, unescaped backslashes in patterns act as separators and candidate backslashes can satisfy forward-slash separators. Wildcards never match either separator form in that mode.
 
-Hostile candidate structure is fail-closed. Under the strict policy, a candidate containing traversal, an absolute root, a drive prefix, a UNC prefix, tilde syntax, NUL, control characters, Unicode format characters, or Unicode line separators is rejected. Dotfile segments and configured deny-pattern locations are never selected when `allow_dotfiles` is false or when a deny pattern matches them.
+Hostile candidate structure is fail-closed. Under the strict policy, a candidate containing direct or repeatedly percent-encoded traversal, an absolute root, a drive prefix, a UNC prefix, tilde syntax, a Windows trailing dot or space alias, NUL, control characters, Unicode format characters, or Unicode line separators is rejected. Dotfile segments and configured deny-pattern locations are never selected when `allow_dotfiles` is false or when a deny pattern matches them. Built-in deny patterns are depth-independent and are compared case-insensitively after bounded percent-decoding so nested or encoded `.env`, `.git`, `.ssh`, `.aws`, key, certificate, and `secrets` locations cannot slip through spelling variants.
 
 ### Security audit
 
@@ -89,7 +89,7 @@ Hostile candidate structure is fail-closed. Under the strict policy, a candidate
 
 Audit findings carry stable `PYGLOBCAGE_*` codes, severity, optional offsets, and immutable detail mappings. `max_findings=0` is supported and fails closed on the first finding.
 
-The auditor detects traversal, absolute roots, drive-letter paths, UNC and device paths, tilde syntax, NUL bytes, control characters, Unicode format characters including bidi controls, Unicode line separators, broad wildcard scopes, explicit dotfile access, credential-shaped exposure, malformed glob syntax, resource-limit violations, malformed braces, nested brace bombs, Cartesian expansion bombs, and oversized numeric or alpha ranges.
+The auditor detects direct, encoded, and obfuscated traversal, absolute roots, drive-letter paths, UNC and device paths, tilde syntax, Windows trailing dot and space aliases, NUL bytes including percent-decoded NUL bytes, control characters, Unicode format characters including bidi controls, Unicode line separators, broad wildcard scopes, explicit dotfile access, credential-shaped exposure, malformed glob syntax, resource-limit violations, malformed braces, nested brace bombs, Cartesian expansion bombs, and oversized numeric or alpha ranges.
 
 ### Brace expansion
 

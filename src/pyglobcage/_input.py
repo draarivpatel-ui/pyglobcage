@@ -61,9 +61,19 @@ def coerce_text(value: object, max_bytes: int, label: str) -> Tuple[str, int]:
             raise GlobCageError(ERROR["INVALID_INPUT"], label + " could not be copied safely") from error
     elif type(value) is memoryview:
         try:
+            dimensions = int(value.ndim)
+            itemsize = int(value.itemsize)
+            format_code = value.format
+            contiguous = bool(value.c_contiguous)
             byte_count = int(value.nbytes)
         except (TypeError, ValueError) as error:
             raise GlobCageError(ERROR["INPUT_RELEASED"], label + " memoryview is released or unreadable") from error
+        if dimensions != 1:
+            raise GlobCageError(ERROR["INVALID_INPUT"], label + " memoryview must be one-dimensional")
+        if itemsize != 1 or format_code not in ("B", "b", "c"):
+            raise GlobCageError(ERROR["INVALID_INPUT"], label + " memoryview must use a one-byte element format")
+        if not contiguous:
+            raise GlobCageError(ERROR["INVALID_INPUT"], label + " memoryview must be C-contiguous before copying")
         if byte_count > max_bytes:
             raise GlobCageError(
                 ERROR["MAX_PATTERN_BYTES"] if label == "pattern" else ERROR["MAX_PATH_BYTES"],

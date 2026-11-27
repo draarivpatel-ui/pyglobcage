@@ -8,18 +8,43 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 from ._immutable import harden_frozen_dataclass
 
 
-def freeze_detail(value: Any, depth: int = 0) -> Any:
-    if depth > 32:
+def _freeze_detail(value: Any, active) -> Any:
+    if value is None or isinstance(value, (str, bytes, int, float, bool)):
         return value
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: freeze_detail(item, depth + 1) for key, item in value.items()})
-    if isinstance(value, (list, tuple)):
-        return tuple(freeze_detail(item, depth + 1) for item in value)
-    if isinstance(value, (set, frozenset)):
-        return frozenset(freeze_detail(item, depth + 1) for item in value)
     if isinstance(value, (bytearray, memoryview)):
         return bytes(value)
-    return value
+    identity = id(value)
+    if identity in active:
+        raise ValueError("recursive containers cannot be frozen safely")
+    if isinstance(value, Mapping):
+        active.add(identity)
+        try:
+            copied = {}
+            for key, item in value.items():
+                copied[_freeze_detail(key, active)] = _freeze_detail(item, active)
+            return MappingProxyType(copied)
+        finally:
+            active.discard(identity)
+    if isinstance(value, (list, tuple)):
+        active.add(identity)
+        try:
+            return tuple(_freeze_detail(item, active) for item in value)
+        finally:
+            active.discard(identity)
+    if isinstance(value, (set, frozenset)):
+        active.add(identity)
+        try:
+            return frozenset(_freeze_detail(item, active) for item in value)
+        finally:
+            active.discard(identity)
+    raise TypeError("unsupported mutable or opaque object cannot be frozen safely")
+
+
+def freeze_detail(value: Any) -> Any:
+    try:
+        return _freeze_detail(value, set())
+    except RecursionError as error:
+        raise TypeError("detail container nesting is too deep to freeze safely") from error
 
 
 @harden_frozen_dataclass

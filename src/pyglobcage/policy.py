@@ -10,15 +10,22 @@ from .errors import PYGLOBCAGE_ERROR_CODES as ERROR
 from .errors import GlobCageError
 
 DEFAULT_DENY_PATTERNS = (
-    ".env",
-    ".env.*",
-    ".git",
-    ".git/**",
-    ".ssh",
-    ".ssh/**",
+    "**/.env",
+    "**/.env.*",
+    "**/.git",
+    "**/.git/**",
+    "**/.ssh",
+    "**/.ssh/**",
+    "**/.aws",
+    "**/.aws/**",
     "**/*.pem",
     "**/*.key",
+    "**/*.p12",
+    "**/*.pfx",
     "**/id_rsa",
+    "**/id_dsa",
+    "**/id_ecdsa",
+    "**/id_ed25519",
     "**/secrets/**",
 )
 

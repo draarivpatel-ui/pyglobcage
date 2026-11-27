@@ -55,7 +55,7 @@ LITERAL_CASES = [
     ("dot.end", "dotxend", False), ("a//b", "a//b", True),
     ("a//b", "a/b", False), ("trailing/", "trailing/", True),
     ("trailing/", "trailing", False), ("-", "-", True),
-    ("--", "--", True), ("...", "...", True), ("x~literal", "x~literal", True),
+    ("--", "--", True), ("..x", "..x", True), ("x~literal", "x~literal", True),
     ("plus+at@", "plus+at@", True), ("paren()", "paren()", True),
 ]
 

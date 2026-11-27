@@ -24,6 +24,12 @@ def expansion_error_test(pattern, code, **overrides):
 def escape_roundtrip_test(literal):
     def test(self):
         escaped = escape_glob(literal)
+        if literal.endswith((".", " ")):
+            with self.assertRaises(GlobCageError) as caught:
+                match_glob(escaped, literal, preset="gitignore")
+            self.assertEqual(caught.exception.code, "PYGLOBCAGE_TRAILING_DOT_SPACE")
+            self.assertTrue(match_glob(escaped, literal, preset="gitignore", windows_separators=False))
+            return
         self.assertTrue(match_glob(escaped, literal, preset="gitignore"))
         if len(literal) > 1:
             wrong = literal[:-1] + ("X" if literal[-1] != "X" else "Y")
